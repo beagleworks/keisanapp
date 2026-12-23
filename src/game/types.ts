@@ -212,6 +212,8 @@ export interface GameRunState {
   correctCount: number;
   wrongCount: number;
   status: 'playing' | 'battle' | 'victory' | 'gameover';
+  /** プレイ時間（バトル中を含み、画面を離れていた時間は含まない） */
+  elapsedMs: number;
   toast: { text: string; timer: number } | null;
   shakeTimer: number;
   particles: Particle[];

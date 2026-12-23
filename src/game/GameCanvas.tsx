@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import type { GameStageId } from '../data/decks';
+import { formatClock } from '../utils/formatTime';
 import { sound } from '../utils/sound';
 import { BattleOverlay } from './BattleOverlay';
 import {
   addFloatingText,
+  advanceElapsedTime,
   calculateClearBonusBreakdown,
   checkRoomTransition,
   createBattleRequest,
@@ -45,6 +47,7 @@ export interface GameEndSummary {
   wrongCount: number;
   maxCombo: number;
   heartsLeft: number;
+  elapsedMs: number;
 }
 
 interface GameCanvasProps {
@@ -66,6 +69,7 @@ interface MinimapCellInfo {
 }
 
 interface HudSnapshot {
+  elapsedMs: number;
   hearts: number;
   maxHearts: number;
   score: number;
@@ -101,6 +105,7 @@ function buildHudSnapshot(state: GameRunState): HudSnapshot {
   }
 
   return {
+    elapsedMs: state.elapsedMs,
     hearts: state.player.hearts,
     maxHearts: state.player.maxHearts,
     score: state.score,
@@ -229,6 +234,7 @@ export function GameCanvas({ stageId, stageHighScore, runNonce, onGameEnd }: Gam
         wrongCount: state.wrongCount,
         maxCombo: state.maxCombo,
         heartsLeft: 0,
+        elapsedMs: state.elapsedMs,
       });
     }
   }, [stageId, onGameEnd]);
@@ -305,11 +311,13 @@ export function GameCanvas({ stageId, stageHighScore, runNonce, onGameEnd }: Gam
     };
 
     const step = (now: number) => {
-      const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+      const frameMs = now - lastTime;
+      const dt = Math.min(0.05, Math.max(0.001, frameMs / 1000));
       lastTime = now;
 
       const state = stateRef.current;
       const timeSec = now / 1000;
+      advanceElapsedTime(state, frameMs);
 
       if (state.shakeTimer > 0) {
         state.shakeTimer = Math.max(0, state.shakeTimer - dt);
@@ -677,6 +685,7 @@ export function GameCanvas({ stageId, stageHighScore, runNonce, onGameEnd }: Gam
                 wrongCount: state.wrongCount,
                 maxCombo: state.maxCombo,
                 heartsLeft: player.hearts,
+                elapsedMs: state.elapsedMs,
               });
             }
           }
@@ -779,6 +788,7 @@ export function GameCanvas({ stageId, stageHighScore, runNonce, onGameEnd }: Gam
             <span className="hud-stat mono-num">💎 {hud.score}</span>
             <span className="hud-stat hud-stat-best mono-num">🏆 {displayBest}</span>
             <span className="hud-stat">🗝️ {hud.keys}</span>
+            <span className="hud-stat hud-stat-time mono-num">⏱ {formatClock(hud.elapsedMs)}</span>
             {hud.combo >= 2 && <span className="hud-stat hud-stat-combo">🔥{hud.combo}</span>}
           </div>
         </div>
