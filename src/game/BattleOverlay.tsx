@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { formatExpression } from '../data/decks';
 import type { BattleOutcome, BattleRequest } from './types';
+import { useTapGuard } from './useTapGuard';
 
 interface BattleOverlayProps {
   request: BattleRequest;
@@ -40,12 +41,12 @@ export function BattleOverlay({
   const [speedRatio, setSpeedRatio] = useState(1);
   const [selectedChoice, setSelectedChoice] = useState<number | null>(null);
   const [outcome, setOutcome] = useState<BattleOutcome | null>(null);
-  const startTimeRef = useRef<number>(performance.now());
+  const { ready, readyRef, readyAtRef, acceptClick } = useTapGuard(request);
   const lockedRef = useRef(false);
 
-  // Speed bonus bar smoothly ticks down over 6 seconds (never fails on 0!)
+  // Answers stay blocked until leftover D-pad / sword mashing stops, then the
+  // speed bonus bar smoothly ticks down over 6 seconds (never fails on 0!)
   useEffect(() => {
-    startTimeRef.current = performance.now();
     lockedRef.current = false;
     setSelectedChoice(null);
     setOutcome(null);
@@ -54,22 +55,22 @@ export function BattleOverlay({
     let rafId = 0;
     const tick = () => {
       if (!lockedRef.current) {
-        const elapsed = performance.now() - startTimeRef.current;
-        setSpeedRatio(Math.max(0, 1 - elapsed / SPEED_WINDOW_MS));
+        const elapsed = performance.now() - readyAtRef.current;
+        setSpeedRatio(Math.min(1, Math.max(0, 1 - elapsed / SPEED_WINDOW_MS)));
         rafId = window.requestAnimationFrame(tick);
       }
     };
     rafId = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(rafId);
-  }, [request]);
+  }, [request, readyAtRef]);
 
   const handleChoose = useCallback(
     (choice: number) => {
-      if (lockedRef.current) return;
+      if (lockedRef.current || !readyRef.current) return;
       lockedRef.current = true;
       setSelectedChoice(choice);
 
-      const elapsed = performance.now() - startTimeRef.current;
+      const elapsed = performance.now() - readyAtRef.current;
       const ratio = Math.max(0, 1 - elapsed / SPEED_WINDOW_MS);
       const speedBonus = Math.round(ratio * MAX_SPEED_BONUS);
 
@@ -80,7 +81,7 @@ export function BattleOverlay({
         onComplete();
       }, res.correct ? 680 : 1050);
     },
-    [onSubmitAnswer, onComplete],
+    [onSubmitAnswer, onComplete, readyRef, readyAtRef],
   );
 
   // Allow keyboard 1-4 to pick choices quickly on PC
@@ -162,9 +163,12 @@ export function BattleOverlay({
               <button
                 key={`${request.card.id}-${choice}`}
                 type="button"
-                className={`battle-choice-btn ${stateClass}`}
+                className={`battle-choice-btn ${stateClass} ${ready ? '' : 'is-waiting'}`}
                 disabled={outcome !== null}
-                onClick={() => handleChoose(choice)}
+                aria-disabled={!ready}
+                onClick={(e) => {
+                  if (acceptClick(e)) handleChoose(choice);
+                }}
               >
                 <span className="choice-key-hint">{idx + 1}</span>
                 <span className="choice-number">{choice}</span>

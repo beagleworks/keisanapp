@@ -1725,7 +1725,13 @@ button:disabled {
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: transform 0.08s ease;
+  transition: transform 0.08s ease, opacity 0.12s ease;
+}
+
+.battle-choice-btn.is-waiting,
+.result-actions.is-waiting {
+  opacity: 0.45;
+  pointer-events: none;
 }
 
 .battle-choice-btn:hover:not(:disabled) {
@@ -1916,6 +1922,7 @@ button:disabled {
   flex-direction: column;
   align-items: center;
   gap: 10px;
+  transition: opacity 0.12s ease;
 }
 
 /* =========================================================

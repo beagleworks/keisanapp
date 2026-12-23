@@ -9,6 +9,7 @@ import {
   type ScoreRank,
 } from '../utils/storage';
 import { GameCanvas, type GameEndSummary } from './GameCanvas';
+import { useTapGuard } from './useTapGuard';
 import { WORLD_THEME_LIST, WORLD_THEMES } from './worlds';
 
 interface GameModeProps {
@@ -34,6 +35,7 @@ export function GameMode({
   const [endSummary, setEndSummary] = useState<
     (GameEndSummary & { isNewHighScore: boolean; rank: ScoreRank }) | null
   >(null);
+  const resultGuard = useTapGuard(endSummary);
 
   const totalHighScore = getTotalGameHighScore(records);
   const clearedCount = getClearedStageCount(records);
@@ -347,21 +349,37 @@ export function GameMode({
               </div>
             )}
 
-            <div className="result-actions">
-              <button type="button" className="btn btn-primary btn-giant" onClick={handleRetry}>
+            <div className={`result-actions ${resultGuard.ready ? '' : 'is-waiting'}`}>
+              <button
+                type="button"
+                className="btn btn-primary btn-giant"
+                aria-disabled={!resultGuard.ready}
+                onClick={(e) => {
+                  if (resultGuard.acceptClick(e)) handleRetry();
+                }}
+              >
                 🎲 あたらしい マップで もう いっかい！
               </button>
               <button
                 type="button"
                 className="btn btn-secondary"
-                onClick={() => {
+                aria-disabled={!resultGuard.ready}
+                onClick={(e) => {
+                  if (!resultGuard.acceptClick(e)) return;
                   setSelectedStageId(null);
                   setEndSummary(null);
                 }}
               >
                 ほかの しんでんを えらぶ
               </button>
-              <button type="button" className="btn btn-ghost-dark" onClick={onBackHome}>
+              <button
+                type="button"
+                className="btn btn-ghost-dark"
+                aria-disabled={!resultGuard.ready}
+                onClick={(e) => {
+                  if (resultGuard.acceptClick(e)) onBackHome();
+                }}
+              >
                 ホームへ もどる
               </button>
             </div>
