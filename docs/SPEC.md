@@ -360,7 +360,7 @@ stateDiagram-v2
 - **遅延初期化と描画最適化 (`GameCanvas.tsx`)**:
   - `useLazyRef` により `stateRef` と `heldKeysRef` を初回レンダー時のみ遅延初期化し、100ms 間隔の HUD 再描画によるダンジョン再生成を防止する。
   - `initializedRunKeyRef` により初回マウント時の `useEffect` 二重生成を防止し、`stageId` または `runNonce` 変更時のみ再生成する。
-  - バトルモーダルおよびリザルトモーダル表示中（`state.status !== 'playing'`）は 100ms 間隔の定期 `setHud` 呼び出しを抑制し、トースト消滅時のみ即時反映する。
+  - HUD は 100ms 間隔で更新する。経過時間が進み続けるバトル中も更新し、リザルトモーダル表示中（`victory` / `gameover`）は定期 `setHud` 呼び出しを抑制してトースト消滅時のみ即時反映する。
 - **ゲーム進捗リセット (`resetGameRecords`)**:
   - ステージ選択画面下部の「ゲームの しんちょく・ハイスコアを リセットする」ボタン（ゲーム記録が0件のときは `disabled`）から確認モーダルを表示。
   - 「リセットする」確定で `records.game = {}` のみを初期化し、**計算カードのベストタイム・クリア回数および効果音設定は保持**する。

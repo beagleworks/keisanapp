@@ -725,7 +725,8 @@ export function GameCanvas({ stageId, stageHighScore, runNonce, onGameEnd }: Gam
       }
 
       hudSyncAccum += dt;
-      if (toastExpired || (state.status === 'playing' && hudSyncAccum >= 0.1)) {
+      const timerRunning = state.status === 'playing' || state.status === 'battle';
+      if (toastExpired || (timerRunning && hudSyncAccum >= 0.1)) {
         hudSyncAccum = 0;
         setHud(buildHudSnapshot(state));
       }
