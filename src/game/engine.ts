@@ -61,6 +61,7 @@ export function createInitialGameState(
     correctCount: 0,
     wrongCount: 0,
     status: 'playing',
+    elapsedMs: 0,
     toast: {
       text: `${theme.worldName}へ ようこそ！ ランダムな だんじょんで かぎと ハイスコアを ねらおう！`,
       timer: 3.6,
@@ -72,6 +73,16 @@ export function createInitialGameState(
     questionQueue: buildStageQuestionQueue(stageId, rng),
     missedCards: [],
   };
+}
+
+/** これより長くフレームが空いたら、画面を離れていたとみなす */
+const AWAY_FRAME_GAP_MS = 1000;
+
+/** クリア時間を1フレーム分進める。バトル中も計測し、決着後は止める */
+export function advanceElapsedTime(state: GameRunState, frameMs: number): void {
+  if (state.status !== 'playing' && state.status !== 'battle') return;
+  if (frameMs <= 0 || frameMs > AWAY_FRAME_GAP_MS) return;
+  state.elapsedMs += frameMs;
 }
 
 export function getCurrentRoom(state: GameRunState): RoomState {

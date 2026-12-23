@@ -14,8 +14,8 @@ export interface GameStageRecord {
   bestRank?: ScoreRank;
   cleared: boolean;
   clearCount: number;
-  /** Optional legacy field retained for backward compatibility */
-  bestTimeMs?: number;
+  /** Fastest clear; absent until the stage is cleared with timing enabled */
+  bestClearTimeMs?: number;
 }
 
 export interface AppRecords {
@@ -98,11 +98,20 @@ export function recordGameResult(
   stageId: GameStageId,
   score: number,
   cleared: boolean,
-): { records: AppRecords; isNewHighScore: boolean; rank: ScoreRank } {
+  elapsedMs: number,
+): {
+  records: AppRecords;
+  isNewHighScore: boolean;
+  isNewBestTime: boolean;
+  rank: ScoreRank;
+} {
   const records = loadRecords();
   const prev = records.game[stageId];
   const isNewHighScore = !prev || score > prev.highScore;
   const rank = calculateScoreRank(score, stageId);
+
+  const prevBestTime = prev?.bestClearTimeMs;
+  const isNewBestTime = cleared && (prevBestTime === undefined || elapsedMs < prevBestTime);
 
   const prevRank = prev?.bestRank;
   const bestRank =
@@ -113,13 +122,14 @@ export function recordGameResult(
     bestRank,
     cleared: Boolean(prev?.cleared || cleared),
     clearCount: (prev?.clearCount ?? 0) + (cleared ? 1 : 0),
+    bestClearTimeMs: isNewBestTime ? elapsedMs : prevBestTime,
   };
 
   saveRecords(records);
-  return { records, isNewHighScore, rank };
+  return { records, isNewHighScore, isNewBestTime, rank };
 }
 
-/** Reset all saved game progress (high scores, ranks, clears) while preserving flashcard records */
+/** Reset all saved game progress (high scores, ranks, clears, best times) while preserving flashcard records */
 export function resetGameRecords(): AppRecords {
   const records = loadRecords();
   records.game = {};

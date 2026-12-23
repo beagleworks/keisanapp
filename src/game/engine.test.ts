@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ALL_GAME_STAGE_IDS } from '../data/decks';
 import { calculateScoreRank, recordFlashcardClear, recordGameResult, resetGameRecords } from '../utils/storage';
 import {
+  advanceElapsedTime,
   calculateClearBonusBreakdown,
   createBattleRequest,
   createInitialGameState,
@@ -213,6 +214,24 @@ describe('Random dungeon generator and game engine (all 5 stages)', () => {
     expect(breakdown.total).toBeGreaterThanOrEqual(2000);
   });
 
+  it('counts play and battle time but not time away or after the run ends', () => {
+    const state = createInitialGameState('tashizan1', makeSeededRng(1));
+    advanceElapsedTime(state, 16);
+    state.status = 'battle';
+    advanceElapsedTime(state, 200);
+    expect(state.elapsedMs).toBe(216);
+
+    advanceElapsedTime(state, 60000);
+    advanceElapsedTime(state, -5);
+    expect(state.elapsedMs).toBe(216);
+
+    for (const status of ['victory', 'gameover'] as const) {
+      state.status = status;
+      advanceElapsedTime(state, 16);
+    }
+    expect(state.elapsedMs).toBe(216);
+  });
+
   it('computes score ranks and resets game records without erasing flashcard records', () => {
     expect(calculateScoreRank(2600, 'tashizan1')).toBe('S');
     expect(calculateScoreRank(2000, 'tashizan1')).toBe('A');
@@ -234,8 +253,18 @@ describe('Random dungeon generator and game engine (all 5 stages)', () => {
 
     try {
       recordFlashcardClear('tashizan1', 30000);
-      recordGameResult('tashizan1', 2650, true);
-      recordGameResult('mixed', 3400, true);
+      recordGameResult('tashizan1', 2650, true, 90000);
+      recordGameResult('mixed', 3400, true, 120000);
+
+      // Only a faster clear updates the best time; a quick game over never does
+      const slower = recordGameResult('tashizan1', 100, true, 95000);
+      expect(slower.isNewBestTime).toBe(false);
+      const gameOver = recordGameResult('tashizan1', 100, false, 1000);
+      expect(gameOver.isNewBestTime).toBe(false);
+      expect(gameOver.records.game.tashizan1?.bestClearTimeMs).toBe(90000);
+      const faster = recordGameResult('tashizan1', 100, true, 80000);
+      expect(faster.isNewBestTime).toBe(true);
+      expect(faster.records.game.tashizan1?.bestClearTimeMs).toBe(80000);
 
       const afterReset = resetGameRecords();
       expect(afterReset.game).toEqual({});

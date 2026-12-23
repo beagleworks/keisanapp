@@ -8,6 +8,7 @@ import {
   type AppRecords,
   type ScoreRank,
 } from '../utils/storage';
+import { formatJapaneseTime } from '../utils/formatTime';
 import { GameCanvas, type GameEndSummary } from './GameCanvas';
 import { useTapGuard } from './useTapGuard';
 import { WORLD_THEME_LIST, WORLD_THEMES } from './worlds';
@@ -33,7 +34,7 @@ export function GameMode({
   const [runNonce, setRunNonce] = useState(1);
   const [showResetModal, setShowResetModal] = useState(false);
   const [endSummary, setEndSummary] = useState<
-    (GameEndSummary & { isNewHighScore: boolean; rank: ScoreRank }) | null
+    (GameEndSummary & { isNewHighScore: boolean; isNewBestTime: boolean; rank: ScoreRank }) | null
   >(null);
   const resultGuard = useTapGuard(endSummary);
 
@@ -49,13 +50,14 @@ export function GameMode({
 
   const handleGameEnd = useCallback(
     (summary: GameEndSummary) => {
-      const { records: nextRecords, isNewHighScore, rank } = recordGameResult(
+      const { records: nextRecords, isNewHighScore, isNewBestTime, rank } = recordGameResult(
         summary.stageId,
         summary.score,
         summary.cleared,
+        summary.elapsedMs,
       );
       onRecordsChange(nextRecords);
-      setEndSummary({ ...summary, isNewHighScore, rank });
+      setEndSummary({ ...summary, isNewHighScore, isNewBestTime, rank });
     },
     [onRecordsChange],
   );
@@ -180,6 +182,9 @@ export function GameMode({
                     {rec ? (
                       <>
                         <span className="mono-num">💎 ハイスコア：{rec.highScore}てん</span>
+                        {rec.bestClearTimeMs !== undefined && (
+                          <span className="mono-num">⏱ {formatJapaneseTime(rec.bestClearTimeMs)}</span>
+                        )}
                         {rec.clearCount > 0 && <span>★ {rec.clearCount}かいクリア</span>}
                       </>
                     ) : (
@@ -247,7 +252,7 @@ export function GameMode({
             </div>
             <h2 className="result-title">ゲームの きろくを リセット する？</h2>
             <p className="result-desc">
-              1〜5めんの ハイスコア・ランク・クリアきろくが すべて さいしょに もどります。
+              1〜5めんの ハイスコア・ランク・クリアきろく・クリアタイムが すべて さいしょに もどります。
               <br />
               （けいさんカードの ベストタイムは そのまま のこるよ）
             </p>
@@ -309,6 +314,19 @@ export function GameMode({
                   🏆 ハイスコア：{records.game[endSummary.stageId]?.highScore ?? endSummary.score}てん
                 </small>
               </div>
+              {endSummary.cleared && (
+                <div className="result-stat result-stat-time">
+                  <span>クリアタイム</span>
+                  <strong className="mono-num">{formatJapaneseTime(endSummary.elapsedMs)}</strong>
+                  <small className="mono-num">
+                    {endSummary.isNewBestTime
+                      ? '✨ ベストタイム こうしん！'
+                      : `🏆 ベストタイム：${formatJapaneseTime(
+                          records.game[endSummary.stageId]?.bestClearTimeMs ?? endSummary.elapsedMs,
+                        )}`}
+                  </small>
+                </div>
+              )}
               <div className="result-stat">
                 <span>せいかい</span>
                 <strong>{endSummary.correctCount}もん</strong>

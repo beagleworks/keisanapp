@@ -12,6 +12,11 @@ export function formatStopwatch(ms: number): string {
   return `${mm}:${ss}.${tenths}`;
 }
 
+/** Format milliseconds as MM:SS (e.g., 01:23) */
+export function formatClock(ms: number): string {
+  return formatStopwatch(ms).slice(0, 5);
+}
+
 /** Format milliseconds into kid-friendly Japanese (e.g., 1ぷん 23.4びょう) */
 export function formatJapaneseTime(ms: number): string {
   const safeMs = Math.max(0, Math.floor(ms));

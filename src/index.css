@@ -1184,6 +1184,7 @@ button:disabled {
   padding-top: 8px;
   border-top: 1px solid rgba(255, 255, 255, 0.18);
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   gap: 8px;
   font-size: 0.82rem;
@@ -1370,6 +1371,10 @@ button:disabled {
 
 .hud-stat-best {
   color: #93c5fd;
+}
+
+.hud-stat-time {
+  color: #e2e8f0;
 }
 
 .hud-stat-combo {
@@ -1909,6 +1914,15 @@ button:disabled {
 .result-stat-score {
   grid-column: span 3;
   border-color: #facc15;
+}
+
+.result-stat-time {
+  grid-column: span 3;
+  flex-flow: row wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: 2px 10px;
+  padding: 7px 6px;
 }
 
 .result-stat-score strong {
